@@ -5,6 +5,7 @@ import requests
 API_URL = "https://wapi.avtoticket.uz/api/api-trips"
 TARGET_DATE = "2026-12-24"
 STATE_FILE = "seen_state.json"
+BOOKING_URL = "https://avtoticket.uz/trips/1726/1722401/2026-12-24"
 
 BEARER_TOKEN = os.environ["AVTOTICKET_TOKEN"]
 TG_BOT_TOKEN = os.environ["TG_BOT_TOKEN"]
@@ -73,6 +74,7 @@ def main() -> None:
   known_ids = set(state.get("known_ids", []))
   last_seats = state.get("last_seats", {})
   alerts = []
+  summary_lines = []
 
   for day in body.get("data", []):
     if day.get("name") != TARGET_DATE:
@@ -81,31 +83,39 @@ def main() -> None:
     for trip in day.get("trips", []):
       tid = trip["id"]
       dep = trip["departure_at"][11:16]
-      free = trip["seats"] - trip["sold_seats"]
+      seats = trip["seats"]
+      sold = trip["sold_seats"]
+      free = seats - sold
       bus = trip["bus_model_name"]
       price = trip["price"]
       prev_free = last_seats.get(str(tid), 0)
 
+      summary_lines.append(f"• {dep} ({bus}): {free} free (ID {tid})")
+
       if tid not in known_ids:
         alerts.append(
             f"🆕 <b>New trip!</b> {TARGET_DATE} {dep} ({bus})\n"
-            f"Free: <b>{free}</b>/{trip['seats']} | {price:,} sum | ID {tid}"
+            f"Free: <b>{free}</b>/{seats} | {price:,} sum | ID {tid}"
         )
         known_ids.add(tid)
       elif free > 0 and free != prev_free:
         alerts.append(
             f"🎟 <b>Seats opened!</b> {TARGET_DATE} {dep} ({bus})\n"
-            f"Free: <b>{free}</b>/{trip['seats']} | {price:,} sum | ID {tid}"
+            f"Free: <b>{free}</b>/{seats} | {price:,} sum | ID {tid}"
         )
 
       last_seats[str(tid)] = free
 
+  is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+
   if alerts:
-    send_telegram(
-        "\n\n".join(alerts)
-        + "\n\nhttps://avtoticket.uz/trips/1726/1722401/2026-12-24"
-    )
+    send_telegram("\n\n".join(alerts) + f"\n\n{BOOKING_URL}")
     print("Alert sent.")
+  elif is_manual:
+    header = f"✅ <b>Manual check OK</b> for {TARGET_DATE}\n"
+    body_text = "\n".join(summary_lines) if summary_lines else "No trips listed."
+    send_telegram(f"{header}{body_text}\n\n{BOOKING_URL}")
+    print("Manual test message sent to Telegram.")
   else:
     print(f"No new trips or open seats for {TARGET_DATE}.")
 
