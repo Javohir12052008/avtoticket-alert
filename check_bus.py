@@ -138,22 +138,12 @@ def main() -> None:
 
       last_seats[str(tid)] = free
 
-  is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    if alerts:
+      send_telegram("\n\n".join(alerts))
+      print(f"Sent {len(alerts)} alert(s).")
+    else:
+      print(f"No new trips or open seats for {today_dt.isoformat()}..{END_DATE}.")
 
-  if alerts:
-    send_telegram("\n\n".join(alerts))
-    print(f"Sent {len(alerts)} alert(s).")
-  elif is_manual:
-    header = f"✅ <b>Multi-day check OK</b> ({today_dt.isoformat()} → {END_DATE})\n"
-    body_text = (
-        "\n".join(summary_lines)
-        if summary_lines
-        else "No trips listed in this range."
-    )
-    send_telegram(f"{header}{body_text}")
-    print("Manual multi-day summary sent.")
-  else:
-    print(f"No new trips or open seats for {today_dt.isoformat()}..{END_DATE}.")
 
   state["known_ids"] = sorted(known_ids)
   state["last_seats"] = last_seats
