@@ -1,9 +1,8 @@
 name: Avtoticket Seat Alert
 
+
 on:
-  schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
+  workflow_dispatch: null
 
 permissions:
   contents: read
