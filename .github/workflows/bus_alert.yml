@@ -6,6 +6,9 @@ on:
 
 permissions:
   contents: read
+concurrency:
+  group: avtoticket-check
+  cancel-in-progress: false
 
 jobs:
   check:
