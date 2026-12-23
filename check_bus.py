@@ -129,7 +129,7 @@ def main() -> None:
             f"{BOOKING_BASE_URL}/{day_name}"
         )
         known_ids.add(tid)
-      elif free > 0 and free != prev_free:
+      elif free > 0 and free > prev_free:
         alerts.append(
             f"🎟 <b>Seats opened!</b> {day_name} {dep} ({bus})\n"
             f"Free: <b>{free}</b>/{seats} | {price:,} sum | ID {tid}\n"
@@ -138,12 +138,11 @@ def main() -> None:
 
       last_seats[str(tid)] = free
 
-    if alerts:
-      send_telegram("\n\n".join(alerts))
-      print(f"Sent {len(alerts)} alert(s).")
-    else:
-      print(f"No new trips or open seats for {today_dt.isoformat()}..{END_DATE}.")
-
+  if alerts:
+    send_telegram("\n\n".join(alerts))
+    print(f"Sent {len(alerts)} alert(s).")
+  else:
+    print(f"No new trips or open seats for {today_dt.isoformat()}..{END_DATE}.")
 
   state["known_ids"] = sorted(known_ids)
   state["last_seats"] = last_seats
